@@ -148,4 +148,29 @@ with TemporaryDirectory() as folder:
     try: g.load_config(file)
     except SystemExit: pass
     else: raise AssertionError("negative buffer")
+def simulate_session():
+    with patch.object(g,"tap"), patch.object(g,"wait"), patch.object(g,"direct_drive"):
+        g.direct_run(3120, 2, 12)
+    with patch.object(g.time,"monotonic",side_effect=[0,29,30,61]):
+        progress = g.Progress()
+        for _ in range(3):
+            progress.tick()
+    assert "Fahrschleife aktiv" in Path(g.log_file.name).read_text(encoding="utf-8")
+
+with TemporaryDirectory() as folder, patch.object(g,"LOG_DIR",Path(folder)):
+    with patch.object(g,"main",side_effect=simulate_session):
+        g.run_logged()
+    first = next(Path(folder).glob("*.log"))
+    trace = first.read_text(encoding="utf-8")
+    assert trace.index("Rennen 1/2 | Startbefehl") < trace.index("Menüschritt 8/8") < trace.index("Rennen 2/2 | Startbefehl")
+    assert trace.count("Fahrschleife aktiv") == 2 and "regulär beendet" in trace
+    for error in (SystemExit("F12"), RuntimeError("Testfehler")):
+        with patch.object(g,"main",side_effect=error):
+            try: g.run_logged()
+            except type(error): pass
+            else: raise AssertionError
+    logs = list(Path(folder).glob("*.log"))
+    assert len(logs) == 3 and first.read_text(encoding="utf-8") == trace
+    content = "".join(p.read_text(encoding="utf-8") for p in logs)
+    assert "Abbruch | F12" in content and "RuntimeError: Testfehler" in content
 print("OK")

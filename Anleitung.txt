@@ -76,3 +76,12 @@ Kein automatischer Wiederaufbau der Verbindung. Keine Fahrzeugkäufe.
 Bei ausbleibender Erkennung Fensterlage prüfen und neu anlernen.
 Das Verfahren setzt voraus, dass die Gasbelegung das Ergebnis nicht überspringt.
 Erst nach erfolgreichem Einzeltest zwei vollständige Durchläufe beobachten.
+
+Protokoll
+Bei jedem Start entsteht im Ordner logs neben gt7.py eine neue Logdatei.
+Suche nach „Startbefehl gesendet“ für die lokale Uhrzeit aller Startversuche.
+Die Rennnummer steht vor jeder Meldung. Die Fahrschleife meldet sich alle
+30 Sekunden. Auch Gasbeginn, Menüwechsel, Fehler und Abbrüche werden erfasst.
+Fehlt die Abschlussmeldung, zeigt die letzte Zeile die letzte protokollierte
+Aktivität. Das Skript kann weder einen PC-Absturz diagnostizieren noch
+bestätigen, ob GT7 einen Startbefehl angenommen hat.

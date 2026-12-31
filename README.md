@@ -34,3 +34,11 @@ pause. Pause steps are 10 ms when both bounds are multiples of 10, otherwise 1 m
 Set `direction` to `right`, `left` or `off` for throttle only.
 Timing depends on Windows and streaming latency. There is no wall or
 traffic detection. Hold F12 to stop.
+
+## Run logs
+
+Each session creates a timestamped UTF-8 file under `logs/` next to gt7.py.
+Search for `Startbefehl gesendet` to compare start commands across races.
+During driving, the main loop writes a status line every 30 seconds.
+Each entry is flushed and synced to disk. Logs record script activity,
+not confirmation from GT7. A freeze may leave no final message.

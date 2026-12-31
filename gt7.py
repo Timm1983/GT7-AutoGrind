@@ -1,5 +1,7 @@
 """GT7 Remote Play • Windows • lokale Kalibrierung"""
 import ctypes as c
+from datetime import datetime
+import traceback
 from ctypes import wintypes as w
 from pathlib import Path
 import time, json, os, random
@@ -148,7 +150,37 @@ def record():
             wait(.35)
             break
 
-def detect(step,timeout,drive=False,after_action=1):
+LOG_DIR = Path(__file__).with_name("logs")
+log_file = None
+race_label = "Sitzung"
+
+def event(message):
+    if log_file is None:
+        return
+    stamp = datetime.now().astimezone().isoformat(sep=" ", timespec="seconds")
+    line = f"{stamp} | {race_label} | {message}"
+    print(line, file=log_file, flush=True)
+    os.fsync(log_file.fileno())
+    print(line, flush=True)
+
+def begin_race(index, count):
+    global race_label
+    race_label = f"Rennen {index+1}/{count}"
+    event("Start vorbereiten")
+
+class Progress:
+    def __init__(self):
+        self.started = self.last = time.monotonic()
+        event("Gas gedrückt")
+
+    def tick(self):
+        now = time.monotonic()
+        if now - self.last >= 30:
+            event(f"Fahrschleife aktiv | seit Gasbeginn {int(now-self.started)} s | "
+                  f"letzte Meldung vor {int(now-self.last)} s")
+            self.last = now
+
+def detect(step,timeout,drive=False,after_action=1,starting=False):
     box,data,k=step
     ref=Image.new("L",(64,24))
     ref.putdata(data)
@@ -157,8 +189,10 @@ def detect(step,timeout,drive=False,after_action=1):
     try:
         if drive:
             key(UP,True)
+            progress = Progress()
             steering = Steering()
         while clock()<end:
+            if drive: progress.tick()
             stable=stable+1 if matches(ref,capture(box)) else 0
             if stable>=3: break
             if drive and not stable:
@@ -170,23 +204,30 @@ def detect(step,timeout,drive=False,after_action=1):
         if drive: key(UP,False)
     wait(.18)
     if not matches(ref,capture(box)): raise SystemExit("Bild hat sich geändert.")
+    if drive: event("Ergebnisbild erkannt, Gas losgelassen")
     tap(k)
+    if starting: event("Startbefehl gesendet")
     wait(after_action)
 
 def direct_drive(seconds):
     # F10 may finish the driving phase early once the results are visible.
+    reason = "Timer abgelaufen"
     deadline = clock() + seconds
     try:
         key(UP, True)
+        progress = Progress()
         steering = Steering()
         while clock() < deadline:
             check()
             if u.GetAsyncKeyState(0x79) & 0x8000:
+                reason = "F10"
                 break
+            progress.tick()
             steering.update(deadline)
             wait(.03)
     finally:
         key(UP, False)
+    event(f"Gas losgelassen | {reason}")
     while u.GetAsyncKeyState(0x79) & 0x8000:
         wait(.03)
 
@@ -194,8 +235,10 @@ def direct_run(seconds, count, launch_delay=None):
     if launch_delay is None:
         launch_delay = config["launch_delay_s"]
     for index in range(count):
+        begin_race(index, count)
         print(f"Direktstart {index+1}/{count} – Fahrzeit {seconds}s", flush=True)
         tap(ENTER)
+        event("Startbefehl gesendet")
         wait(launch_delay)
         direct_drive(seconds)
         if index + 1 == count:
@@ -203,8 +246,9 @@ def direct_run(seconds, count, launch_delay=None):
             return
         print("Zeitgesteuerter Neustart – F12 bricht ab.", flush=True)
         wait(3)
-        for action in (ENTER,)*6 + (RIGHT, ENTER):
+        for n, action in enumerate((ENTER,)*6 + (RIGHT, ENTER), 1):
             tap(action)
+            event(f"Neustart für Rennen {index+2}/{count} | Menüschritt {n}/8 gesendet")
             wait(2.5)
         wait(4)
 
@@ -246,6 +290,8 @@ def main():
         if not 1<=count<=100: return
     if mode in ("3","4"):
         launch_delay = number("Wartezeit nach Start bis Vollgas (Sekunden)", config["launch_delay_s"], 60, 0)
+        event(f"Modus {mode} | {count} Rennen | Startverzögerung {launch_delay} s")
+        if mode == "4": event(f"{laps} Runden | Timer {seconds} s je Rennen")
     print("Jetzt Chiaki-ng oder PS Remote Play fokussieren. Start in 6 Sekunden. F12 stoppt.")
     time.sleep(6)
     window=u.GetForegroundWindow()
@@ -261,9 +307,32 @@ def main():
     if mode=="4": return direct_run(seconds, count, launch_delay)
     if mode=="2": return record()
     for i in range(count):
+        begin_race(i, count)
         for j,step in enumerate(steps):
-            print("Rennen",i+1,"Schritt",j+1,flush=True)
-            detect(step,3600 if j==1 else 60,j==1,launch_delay if j==0 else 1)
+            event(f"Profilschritt {j+1}/{len(steps)}")
+            detect(step,3600 if j==1 else 60,j==1,launch_delay if j==0 else 1,starting=j==0)
     print("Fertig.")
 
-if __name__=="__main__": main()
+def run_logged():
+    global log_file, race_label
+    LOG_DIR.mkdir(exist_ok=True)
+    path = LOG_DIR / datetime.now().strftime("GT7-%Y-%m-%d_%H-%M-%S-%f.log")
+    print(f"Logdatei: {path}", flush=True)
+    race_label = "Sitzung"
+    with path.open("x", encoding="utf-8") as stream:
+        log_file = stream
+        try:
+            event("Skript gestartet")
+            main()
+        except (SystemExit, KeyboardInterrupt) as exc:
+            event(f"Abbruch | {str(exc) or type(exc).__name__}")
+            raise
+        except Exception:
+            event("Fehler | " + traceback.format_exc().rstrip())
+            raise
+        else:
+            event("Skript regulär beendet")
+        finally:
+            log_file = None
+
+if __name__=="__main__": run_logged()
