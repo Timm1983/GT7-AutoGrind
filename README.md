@@ -10,3 +10,12 @@ six seconds. Expect two seconds of throttle followed by a short right turn.
 Hold F12 to stop. Verify Enter separately in a menu before recording.
 
 See [Anleitung.txt](Anleitung.txt) for calibration and supervised testing.
+
+## Direct start without a profile
+
+Highlight Start in the loaded Daytona race. Run Start.cmd and press Enter
+three times for mode 4, 2400 seconds (an estimate for 30 laps), and one race.
+Focus the stream within six seconds. Hold F10 briefly on the results screen
+to end the timer early, or F12 to abort. Confirm the final payout manually.
+For multiple races the experimental retry sequence is timed, with no screen
+checks. Supervise it and include a margin in the race duration.

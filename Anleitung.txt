@@ -8,6 +8,19 @@ Keine Administratorrechte erforderlich. Nach jeder Moduswahl innerhalb von
 6 Sekunden zum aktiven Spielfenster wechseln. F12 gedrückt halten zum Stoppen.
 Fensterwechsel stoppt ebenfalls. Keine anderen Fenster darüberlegen.
 
+4 – Direktstart ohne Profil (Standard)
+In Chiaki-ng Enter auf Kreuz legen. Im geladenen Daytona-Rennen mit AFK HIGH
+Start markieren. In Start.cmd dreimal Enter für Modus 4, 2400 Sekunden und
+ein Rennen drücken. Innerhalb von 6 Sekunden zurück ins Spielfenster wechseln.
+Der Timer beginnt beim Startdruck. 40 Minuten für 30 Runden sind geschätzt.
+F10 bei sichtbarem Ergebnis kurz halten, um die Fahrzeit vorzeitig zu beenden.
+F12 bricht ab. Nach dem letzten Lauf die Auszahlung selbst bestätigen.
+Bei mehreren Rennen wird nach Ablauf der Zeit oder F10 ohne Bilderkennung
+6x Enter, rechts, Enter und nach einer Pause Enter für den nächsten Start gesendet.
+Diese experimentelle Folge kann bei abweichenden Menüs falsch navigieren.
+Zunächst beaufsichtigen. Fahrzeit einschließlich Start und Puffer wählen.
+Wenn sie zu kurz ist, endet die Gasgabe vor dem Ziel.
+
 1 – Eingabetest
 In GT7 Automatik wählen. Gas auf Steuerkreuz oben legen, Lenkung auf
 Steuerkreuz links/rechts. Auf freier Strecke im Zeitfahren testen.

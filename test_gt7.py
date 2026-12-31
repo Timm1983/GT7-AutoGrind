@@ -21,4 +21,32 @@ assert not g.supported_client("", "")
 with patch.object(g, "tap") as taps:
     g.input_test()
     assert [x.args for x in taps.call_args_list] == [(38, 2), (39, .3)]
+
+from unittest.mock import Mock
+with patch.object(g,"direct_drive") as drive, patch.object(g,"tap") as taps, patch.object(g,"wait"):
+    g.direct_run(2400, 1)
+    assert [x.args for x in taps.call_args_list] == [(13,)]
+    drive.assert_called_once_with(2400)
+    taps.reset_mock()
+    g.direct_run(2400, 2)
+    assert [x.args[0] for x in taps.call_args_list] == [13]*7+[39,13,13]
+
+win = Mock()
+win.GetAsyncKeyState.return_value = 0
+with patch.object(g,"u",win,create=True), patch.object(g,"check"), patch.object(g,"key") as keys, patch.object(g,"wait"), patch.object(g,"tap") as taps:
+    with patch.object(g,"clock",side_effect=[0,0,3,3,3,2400]):
+        g.direct_drive(2400)
+    taps.assert_called_once_with(39,.065)
+    assert [x.args for x in keys.call_args_list] == [(38,True),(38,False)]
+    win.GetAsyncKeyState.side_effect = [32768,0]
+    g.direct_drive(2400)
+    assert keys.call_args.args == (38,False)
+    with patch.object(g,"check",side_effect=SystemExit):
+        try: g.direct_drive(2400)
+        except SystemExit: pass
+        else: raise AssertionError
+    assert keys.call_args.args == (38,False)
+with patch("builtins.input",side_effect=["","0","2"]):
+    assert g.number("Test",2400,14400)==2400
+    assert g.number("Test",1,100)==2
 print('OK')

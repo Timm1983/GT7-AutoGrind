@@ -126,6 +126,49 @@ def detect(step,timeout,drive=False):
     tap(k)
     wait(1)
 
+def direct_drive(seconds):
+    # F10 may finish the driving phase early once the results are visible.
+    deadline = clock() + seconds
+    next_turn = clock() + 2
+    try:
+        key(UP, True)
+        while clock() < deadline:
+            check()
+            if u.GetAsyncKeyState(0x79) & 0x8000:
+                break
+            if clock() >= next_turn:
+                tap(RIGHT, .065)
+                next_turn = clock() + .8
+            wait(.03)
+    finally:
+        key(UP, False)
+    while u.GetAsyncKeyState(0x79) & 0x8000:
+        wait(.03)
+
+def direct_run(seconds, count):
+    for index in range(count):
+        print(f"Direktstart {index+1}/{count} – Fahrzeit {seconds}s", flush=True)
+        tap(ENTER)
+        direct_drive(seconds)
+        if index + 1 == count:
+            print("Fahrzeit beendet. Ergebnis und Auszahlung selbst bestätigen.")
+            return
+        print("Zeitgesteuerter Neustart – F12 bricht ab.", flush=True)
+        wait(3)
+        for action in (ENTER,)*6 + (RIGHT, ENTER):
+            tap(action)
+            wait(2.5)
+        wait(4)
+
+def number(prompt, default, limit):
+    while True:
+        raw = input(f"{prompt} [{default}] > ").strip()
+        if not raw:
+            return default
+        if raw.isdecimal() and len(raw)<=6 and 1<=int(raw)<=limit:
+            return int(raw)
+        print(f"Bitte 1 bis {limit} eingeben.")
+
 def main():
     global u,window
     if os.name!="nt": raise SystemExit("Windows erforderlich")
@@ -134,8 +177,13 @@ def main():
     u.GetForegroundWindow.restype=w.HWND
     u.GetWindowTextW.argtypes=[w.HWND,w.LPWSTR,c.c_int]
     u.GetWindowRect.argtypes=[w.HWND,c.POINTER(w.RECT)]
-    mode=input("1 Eingabetest | 2 Anlernen | 3 Automatik > ").strip()
-    if mode not in ("1","2","3"): return
+    mode=input("1 Eingabetest | 2 Anlernen | 3 Profil | 4 Direktstart [4] > ").strip() or "4"
+    if mode not in ("1","2","3","4"): return
+    if mode=="4":
+        print("Start markieren. 2400 s sind ein Schätzwert für 30 Runden.")
+        print("F10 bei Ergebnis, F12 zum Stoppen. Mehrere Rennen nutzen eine blinde Menüfolge.")
+        seconds = number("Fahrzeit pro Rennen in Sekunden", 2400, 14400)
+        count = number("Anzahl Rennen", 1, 100)
     if mode=="3":
         steps=json.loads(PROFILE.read_text())
         count=int(input("Anzahl Rennen (1-100) > "))
@@ -152,6 +200,7 @@ def main():
     if mode=="1":
         input_test()
         return
+    if mode=="4": return direct_run(seconds, count)
     if mode=="2": return record()
     for i in range(count):
         for j,step in enumerate(steps):
