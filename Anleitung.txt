@@ -1,0 +1,45 @@
+GT7 – Windows-Prototyp für ein Einzelspieler-Oval
+Automatisierung kann gegen Spielregeln verstoßen. Nur beaufsichtigt testen.
+Voraussetzung: Python 3.12 oder 3.13 mit py-Launcher und PS Remote Play.
+Start.cmd erstellt lokal eine Python-Umgebung und installiert Pillow von PyPI.
+Keine Administratorrechte erforderlich. Nach jeder Moduswahl innerhalb von
+6 Sekunden zum Remote-Play-Fenster wechseln. F12 gedrückt halten zum Stoppen.
+Fensterwechsel stoppt ebenfalls. Keine anderen Fenster darüberlegen.
+
+1 – Eingabetest
+In GT7 Automatik wählen. Gas auf Steuerkreuz oben legen, Lenkung auf
+Steuerkreuz links/rechts. Auf freier Strecke im Zeitfahren testen.
+Erwartung: 2 Sekunden Gas, danach ein kurzer Rechtsimpuls.
+Falls unwirksam, erst Pfeiltasten und Enter von Hand in Remote Play prüfen.
+Ohne funktionierende Tastaturweiterleitung ist dieser Ansatz nicht nutzbar.
+
+2 – Einen Zyklus anlernen
+Linksherum gefahrenes Oval wählen, z.B. Daytona Tri-Oval. Kurzes Einzelrennen
+ohne Verbrauch und Verschleiß. Start muss markiert sein. Fensterposition,
+Auflösung und Skalierung ab jetzt beibehalten, möglichst maximiert.
+Maus auf ein unverwechselbares, stabiles Textstück der markierten Schaltfläche
+setzen. Nicht klicken. Jede Funktionstaste speichert den Bereich um die Maus
+(160 x 60 Pixel als verkleinertes Graustufenbild) und sendet die Aktion:
+F6 = Enter, F7 = rechts, F8 = links. Bei Fehlerton kontrastreichere Stelle wählen.
+- Auf Start zeigen und F6 drücken. Das ist immer Schritt 1.
+- Das Rennen selbst fahren, etwa mit den Pfeiltasten. Keine weiteren Schritte
+  aufnehmen, bis das Ergebnis erscheint.
+- Auf dem ersten stabilen Ergebnisbild die nächste Aktion mit F6/F7/F8
+  ausführen. Das ist Schritt 2 und zugleich das Signal zum Ende des Gasgebens.
+- Für jede weitere Eingabe wiederholen. Keine Zeiten, bewegte Hintergründe
+  oder wechselnden Beträge wählen. Nach Richtungswechseln den neuen Fokus
+  erfassen. Nur Abläufe mit Enter, rechts und links werden unterstützt.
+- Sobald wieder Start markiert ist, F9 drücken, ohne erneut zu starten.
+  Mindestens drei Aktionen nötig. F9 ersetzt das lokale profil.json.
+  Bei Fehlern mit F12 abbrechen und neu anlernen.
+
+3 – Automatik
+Mit einem Rennen anfangen. Start muss markiert sein. Das Skript hält Gas
+und lenkt kurz nach rechts zur Außenwand. Es prüft immer nur den erwarteten
+Ausschnitt. Bei fehlendem Treffer wartet es im Menü bis zu 60 Sekunden,
+im Fahrmodus bis zu einer Stunde mit Gas. Bei Verbindungsfehlern F12 halten.
+Kein automatischer Wiederaufbau der Verbindung. Keine Fahrzeugkäufe.
+Bei ausbleibender Erkennung Fensterlage prüfen und neu anlernen. Die Werte
+.065 (Lenkimpuls) und .8 (Pause) in gt7.py sind ungetestete Startwerte.
+Das Verfahren setzt voraus, dass die Gasbelegung das Ergebnis nicht überspringt.
+Erst nach erfolgreichem Einzeltest zwei vollständige Durchläufe beobachten.
