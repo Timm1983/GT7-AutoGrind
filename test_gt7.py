@@ -35,7 +35,7 @@ with patch.object(g,"direct_drive") as drive, patch.object(g,"tap") as taps, pat
 win = Mock()
 win.GetAsyncKeyState.return_value = 0
 with patch.object(g,"u",win,create=True), patch.object(g,"check"), patch.object(g,"key") as keys, patch.object(g,"wait"), patch.object(g,"tap") as taps:
-    with patch.object(g,"clock",side_effect=[0,0,3,3,3,2400]):
+    with patch.dict(g.config,first_pulse_s=5), patch.object(g,"clock",side_effect=[0,0,3,3,2400]):
         g.direct_drive(2400)
     taps.assert_not_called()
     assert [x.args for x in keys.call_args_list] == [(38,True),(38,False)]
@@ -67,4 +67,58 @@ with patch.object(g,"tap"), patch.object(g,"wait",side_effect=SystemExit), patch
 with patch("builtins.input",side_effect=["0","61",""]):
     assert g.number("Test",12,60,0) == 0
     assert g.number("Test",12,60,0) == 12
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+
+with TemporaryDirectory() as folder:
+    file = Path(folder) / "config.json"
+    for change in ({"direction":"bad"}, {"pulse_min_ms":55,"pulse_max_ms":20},
+                   {"pause_min_ms":0}, {"first_pulse_s":False}):
+        file.write_text(json.dumps({**g.config, **change}))
+        try: g.load_config(file)
+        except SystemExit: pass
+        else: raise AssertionError(change)
+
+defaults = {
+  "launch_delay_s": 12,
+  "first_pulse_s": 5,
+  "direction": "right",
+  "pulse_min_ms": 20,
+  "pulse_max_ms": 40,
+  "pause_min_ms": 1000,
+  "pause_max_ms": 2000
+}
+
+with patch.object(g,"config",defaults), patch.object(g,"clock") as now, patch.object(g,"tap") as taps, patch.object(g.random,"randint",side_effect=[20,1000,40,2000]):
+    now.return_value = 0
+    steering = g.Steering()
+    now.return_value = 4.99
+    steering.update(100)
+    taps.assert_not_called()
+    now.return_value = 5
+    steering.update(100)
+    assert steering.next_at == 6
+    now.return_value = 5.99
+    steering.update(100)
+    assert taps.call_count == 1
+    now.return_value = 6
+    steering.update(100)
+    assert steering.next_at == 8
+    assert [x.args for x in taps.call_args_list] == [(39,.020),(39,.040)]
+
+# Simulate time and interrupt mid-pulse to verify both keys are released.
+win.GetAsyncKeyState.side_effect = None
+win.GetAsyncKeyState.return_value = 0
+for abort in (False, True):
+    elapsed = [0]
+    def advance(dt):
+        if abort and dt == .02:
+            raise SystemExit
+        elapsed[0] += dt
+    with patch.object(g,"config",defaults), patch.object(g,"u",win,create=True), patch.object(g,"check"), patch.object(g,"clock",side_effect=lambda:elapsed[0]), patch.object(g,"wait",side_effect=advance), patch.object(g,"key") as keys, patch.object(g.random,"randint",side_effect=lambda a,b:a):
+        try: g.direct_drive(5.5)
+        except SystemExit: assert abort
+        else: assert not abort
+        assert [x.args for x in keys.call_args_list] == [(38,True),(39,True),(39,False),(38,False)]
 print("OK")

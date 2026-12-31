@@ -1,0 +1,9 @@
+{
+  "launch_delay_s": 12,
+  "first_pulse_s": 5,
+  "direction": "right",
+  "pulse_min_ms": 20,
+  "pulse_max_ms": 40,
+  "pause_min_ms": 1000,
+  "pause_max_ms": 2000
+}

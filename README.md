@@ -20,11 +20,13 @@ to end the timer early, or F12 to abort. Confirm the final payout manually.
 For multiple races the experimental retry sequence is timed, with no screen
 checks. Supervise it and include a margin in the race duration.
 
-## Throttle-only driving (modes 3 and 4)
+## Keyboard steering (modes 3 and 4)
 
-Each start command is followed by a configurable delay (0–60 seconds,
-default 12) before full throttle. Loading and countdown are included in
-the delay. For a standing start from last place, aim to leave a few seconds
-after the lights go out. F12 also stops the script during the delay.
-There is no automatic steering or traffic detection. Arrow keys for menu
-navigation are still used outside the driving phase.
+Edit [config.json](config.json) and restart. Use whole numbers for timings.
+The launch prompt overrides `launch_delay_s` (12 s including loading).
+Throttle stays pressed. After `first_pulse_s` (5 s from throttle onset),
+each pulse lasts a random 20–40 ms, followed by a random 1000–2000 ms
+pause. Adjust the pulse and pause min/max fields in milliseconds.
+Set `direction` to `right`, `left` or `off` for throttle only.
+Timing depends on Windows and streaming latency. There is no wall or
+traffic detection. Hold F12 to stop.

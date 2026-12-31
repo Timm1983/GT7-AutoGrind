@@ -2,12 +2,53 @@
 import ctypes as c
 from ctypes import wintypes as w
 from pathlib import Path
-import time, json, os
+import time, json, os, random
 from PIL import Image, ImageGrab, ImageChops, ImageStat
 
 PROFILE = Path(__file__).with_name("profil.json")
 UP, RIGHT, LEFT, ENTER = 38,39,37,13
 clock = time.monotonic
+
+CONFIG = Path(__file__).with_name("config.json")
+
+def load_config(path=CONFIG):
+    try:
+        values = json.loads(path.read_text(encoding="utf-8-sig"))
+        limits = {"launch_delay_s": (0, 60), "first_pulse_s": (0, 120),
+                  "pulse_min_ms": (1, 1000), "pulse_max_ms": (1, 1000),
+                  "pause_min_ms": (1, 60000), "pause_max_ms": (1, 60000)}
+        if not isinstance(values, dict) or set(values) != set(limits) | {"direction"}:
+            raise ValueError("Felder der Konfiguration prüfen")
+        if values["direction"] not in ("right", "left", "off"):
+            raise ValueError("direction: right, left oder off")
+        for field, (low, high) in limits.items():
+            n = values[field]
+            if type(n) is not int or not low <= n <= high:
+                raise ValueError(f"{field}: ganze Zahl zwischen {low} und {high}")
+        for field in ("pulse", "pause"):
+            if values[field+"_min_ms"] > values[field+"_max_ms"]:
+                raise ValueError(f"{field}: Minimum größer als Maximum")
+        return values
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"config.json: {exc}") from exc
+
+config = load_config()
+
+class Steering:
+    def __init__(self):
+        self.next_at = clock() + config["first_pulse_s"]
+
+    def update(self, deadline):
+        direction = config["direction"]
+        now = clock()
+        if direction == "off" or now < self.next_at:
+            return
+        duration = random.randint(config["pulse_min_ms"], config["pulse_max_ms"]) / 1000
+        if now + duration > deadline:
+            return
+        tap(RIGHT if direction == "right" else LEFT, duration)
+        pause = random.randint(config["pause_min_ms"], config["pause_max_ms"]) / 1000
+        self.next_at = clock() + pause
 
 def process_name(hwnd):
     kernel = c.windll.kernel32
@@ -107,10 +148,14 @@ def detect(step,timeout,drive=False,after_action=1):
     end=clock()+timeout
     stable=0
     try:
-        if drive: key(UP,True)
+        if drive:
+            key(UP,True)
+            steering = Steering()
         while clock()<end:
             stable=stable+1 if matches(ref,capture(box)) else 0
             if stable>=3: break
+            if drive and not stable:
+                steering.update(end)
             wait(.16)
         else:
             raise SystemExit("Zeitlimit. Erwartetes Bild fehlt.")
@@ -126,17 +171,21 @@ def direct_drive(seconds):
     deadline = clock() + seconds
     try:
         key(UP, True)
+        steering = Steering()
         while clock() < deadline:
             check()
             if u.GetAsyncKeyState(0x79) & 0x8000:
                 break
+            steering.update(deadline)
             wait(.03)
     finally:
         key(UP, False)
     while u.GetAsyncKeyState(0x79) & 0x8000:
         wait(.03)
 
-def direct_run(seconds, count, launch_delay=12):
+def direct_run(seconds, count, launch_delay=None):
+    if launch_delay is None:
+        launch_delay = config["launch_delay_s"]
     for index in range(count):
         print(f"Direktstart {index+1}/{count} – Fahrzeit {seconds}s", flush=True)
         tap(ENTER)
@@ -181,7 +230,7 @@ def main():
         count=int(input("Anzahl Rennen (1-100) > "))
         if not 1<=count<=100: return
     if mode in ("3","4"):
-        launch_delay = number("Wartezeit nach Start bis Vollgas (Sekunden)", 12, 60, 0)
+        launch_delay = number("Wartezeit nach Start bis Vollgas (Sekunden)", config["launch_delay_s"], 60, 0)
     print("Jetzt Chiaki-ng oder PS Remote Play fokussieren. Start in 6 Sekunden. F12 stoppt.")
     time.sleep(6)
     window=u.GetForegroundWindow()
