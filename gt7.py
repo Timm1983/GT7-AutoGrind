@@ -53,7 +53,7 @@ def wait(seconds):
     end=clock()+seconds
     while clock()<end:
         check()
-        time.sleep(.015)
+        time.sleep(min(.01, max(0, end-clock())))
 
 def key(k,down):
     if down: check()
@@ -101,21 +101,56 @@ def record():
             wait(.35)
             break
 
+# Positive values steer left, negative values steer right.
+steering_ms = 30
+
+class Steering:
+    def __init__(self):
+        now = clock()
+        self.next_turn = now + 2
+        self.launch_end = now + 12
+        self.held = set()
+
+    def update(self):
+        global steering_ms
+        pressed = {vk for vk in (0x76, 0x77, 0x78)
+                   if u.GetAsyncKeyState(vk) & 0x8000}
+        fresh = pressed - self.held
+        self.held = pressed
+        now = clock()
+        if fresh:
+            if 0x78 in fresh:
+                steering_ms = 0
+            else:
+                change = 10 if 0x77 in fresh else -10
+                steering_ms = max(-80, min(80, steering_ms + change))
+            self.launch_end = now
+            self.next_turn = now
+            print(f"Lenkung (+ links / - rechts): {steering_ms} ms", flush=True)
+        if now < self.next_turn:
+            return
+        if now < self.launch_end:
+            tap(RIGHT, .065)
+            self.next_turn = clock() + .8
+        else:
+            if steering_ms:
+                tap(LEFT if steering_ms > 0 else RIGHT, abs(steering_ms)/1000)
+            self.next_turn = clock() + 1.5
+
 def detect(step,timeout,drive=False):
     box,data,k=step
     ref=Image.new("L",(64,24))
     ref.putdata(data)
     end=clock()+timeout
     stable=0
-    pulse=clock()+2
+    steering = Steering() if drive else None
     try:
         if drive: key(UP,True)
         while clock()<end:
             stable=stable+1 if matches(ref,capture(box)) else 0
             if stable>=3: break
-            if drive and not stable and clock()>=pulse:
-                tap(RIGHT,.065)
-                pulse=clock()+.8
+            if drive and not stable:
+                steering.update()
             wait(.16)
         else:
             raise SystemExit("Zeitlimit. Erwartetes Bild fehlt.")
@@ -129,16 +164,14 @@ def detect(step,timeout,drive=False):
 def direct_drive(seconds):
     # F10 may finish the driving phase early once the results are visible.
     deadline = clock() + seconds
-    next_turn = clock() + 2
+    steering = Steering()
     try:
         key(UP, True)
         while clock() < deadline:
             check()
             if u.GetAsyncKeyState(0x79) & 0x8000:
                 break
-            if clock() >= next_turn:
-                tap(RIGHT, .065)
-                next_turn = clock() + .8
+            steering.update()
             wait(.03)
     finally:
         key(UP, False)

@@ -19,3 +19,11 @@ Focus the stream within six seconds. Hold F10 briefly on the results screen
 to end the timer early, or F12 to abort. Confirm the final payout manually.
 For multiple races the experimental retry sequence is timed, with no screen
 checks. Supervise it and include a margin in the race duration.
+
+## Live steering (modes 3 and 4)
+
+The first 12 seconds include loading and countdown. Right pulses start
+at second 2. Then the script pulses left for 30 ms with 1.5 s pauses.
+F8 shifts steering left by 10 ms, F7 right by 10 ms, F9 disables steering.
+Adjustments end the launch phase and last for the current session.
+Throttle stays held. This is open-loop steering with no wall detection.

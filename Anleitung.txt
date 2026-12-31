@@ -21,6 +21,14 @@ Diese experimentelle Folge kann bei abweichenden Menüs falsch navigieren.
 Zunächst beaufsichtigen. Fahrzeit einschließlich Start und Puffer wählen.
 Wenn sie zu kurz ist, endet die Gasgabe vor dem Ziel.
 
+Lenkung während der Fahrt in Modus 3 und 4
+Ab Sekunde 2 bis Sekunde 12 kurze Rechtsimpulse (inklusive Ladezeit).
+Danach 30 ms links, 1,5 s Pause. Keine Erkennung von Wand oder Kurven.
+F8 = 10 ms mehr nach links, F7 = 10 ms mehr nach rechts, F9 = nur Gas.
+Jeder Tastendruck beendet die Startphase. Kurz halten und wieder loslassen.
+Werte von +80 (links) bis -80 (rechts) gelten bis zum Programmende.
+F12 bricht ab. Die ersten Runden beaufsichtigen.
+
 1 – Eingabetest
 In GT7 Automatik wählen. Gas auf Steuerkreuz oben legen, Lenkung auf
 Steuerkreuz links/rechts. Auf freier Strecke im Zeitfahren testen.
@@ -50,11 +58,10 @@ F6 = Enter, F7 = rechts, F8 = links. Bei Fehlerton kontrastreichere Stelle wähl
 
 3 – Automatik
 Mit einem Rennen anfangen. Start muss markiert sein. Das Skript hält Gas
-und lenkt kurz nach rechts zur Außenwand. Es prüft immer nur den erwarteten
+und lenkt wie oben beschrieben. Es prüft immer nur den erwarteten
 Ausschnitt. Bei fehlendem Treffer wartet es im Menü bis zu 60 Sekunden,
 im Fahrmodus bis zu einer Stunde mit Gas. Bei Verbindungsfehlern F12 halten.
 Kein automatischer Wiederaufbau der Verbindung. Keine Fahrzeugkäufe.
-Bei ausbleibender Erkennung Fensterlage prüfen und neu anlernen. Die Werte
-.065 (Lenkimpuls) und .8 (Pause) in gt7.py sind ungetestete Startwerte.
+Bei ausbleibender Erkennung Fensterlage prüfen und neu anlernen.
 Das Verfahren setzt voraus, dass die Gasbelegung das Ergebnis nicht überspringt.
 Erst nach erfolgreichem Einzeltest zwei vollständige Durchläufe beobachten.
