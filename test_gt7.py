@@ -13,4 +13,12 @@ with patch.object(g,'wait'),patch.object(g,'key') as keys,patch.object(g,'captur
         except SystemExit: pass
         else: raise AssertionError
     assert [x.args for x in keys.call_args_list]==[(38,True),(38,False)]
+for name in ("chiaki.exe", "Chiaki-NG.exe", "chiaki4deck.exe"):
+    assert g.supported_client(name, "PS5 - Stream")
+assert g.supported_client("RemotePlay.exe", "PS Remote Play")
+assert not g.supported_client("browser.exe", "Chiaki-ng")
+assert not g.supported_client("", "")
+with patch.object(g, "tap") as taps:
+    g.input_test()
+    assert [x.args for x in taps.call_args_list] == [(38, 2), (39, .3)]
 print('OK')

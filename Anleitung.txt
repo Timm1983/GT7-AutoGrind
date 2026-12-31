@@ -1,16 +1,18 @@
 GT7 – Windows-Prototyp für ein Einzelspieler-Oval
 Automatisierung kann gegen Spielregeln verstoßen. Nur beaufsichtigt testen.
-Voraussetzung: Python 3.12 oder 3.13 mit py-Launcher und PS Remote Play.
+Voraussetzung: Python 3.12 oder 3.13 mit py-Launcher und Chiaki-ng oder PS Remote Play.
+In Chiaki-ng die Pfeiltasten auf das Steuerkreuz und Enter auf Kreuz (X)
+legen. Vor dem Anlernen prüfen, ob Enter im GT7-Menü bestätigt.
 Start.cmd erstellt lokal eine Python-Umgebung und installiert Pillow von PyPI.
 Keine Administratorrechte erforderlich. Nach jeder Moduswahl innerhalb von
-6 Sekunden zum Remote-Play-Fenster wechseln. F12 gedrückt halten zum Stoppen.
+6 Sekunden zum aktiven Spielfenster wechseln. F12 gedrückt halten zum Stoppen.
 Fensterwechsel stoppt ebenfalls. Keine anderen Fenster darüberlegen.
 
 1 – Eingabetest
 In GT7 Automatik wählen. Gas auf Steuerkreuz oben legen, Lenkung auf
 Steuerkreuz links/rechts. Auf freier Strecke im Zeitfahren testen.
 Erwartung: 2 Sekunden Gas, danach ein kurzer Rechtsimpuls.
-Falls unwirksam, erst Pfeiltasten und Enter von Hand in Remote Play prüfen.
+Falls unwirksam, erst Pfeiltasten und Enter von Hand im Spielfenster prüfen.
 Ohne funktionierende Tastaturweiterleitung ist dieser Ansatz nicht nutzbar.
 
 2 – Einen Zyklus anlernen

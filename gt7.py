@@ -9,6 +9,39 @@ PROFILE = Path(__file__).with_name("profil.json")
 UP, RIGHT, LEFT, ENTER = 38,39,37,13
 clock = time.monotonic
 
+def process_name(hwnd):
+    kernel = c.windll.kernel32
+    u.GetWindowThreadProcessId.argtypes = [w.HWND, c.POINTER(w.DWORD)]
+    kernel.OpenProcess.argtypes = [w.DWORD, w.BOOL, w.DWORD]
+    kernel.OpenProcess.restype = w.HANDLE
+    kernel.QueryFullProcessImageNameW.argtypes = [
+        w.HANDLE, w.DWORD, w.LPWSTR, c.POINTER(w.DWORD)
+    ]
+    kernel.CloseHandle.argtypes = [w.HANDLE]
+    pid = w.DWORD()
+    if not u.GetWindowThreadProcessId(hwnd, c.byref(pid)):
+        return ""
+    handle = kernel.OpenProcess(0x1000, False, pid.value)  # Query limited information
+    if not handle:
+        return ""
+    try:
+        path = c.create_unicode_buffer(32768)
+        size = w.DWORD(len(path))
+        if kernel.QueryFullProcessImageNameW(handle, 0, path, c.byref(size)):
+            return Path(path.value).name
+        return ""
+    finally:
+        kernel.CloseHandle(handle)
+
+def supported_client(executable, title):
+    if executable.casefold() in {"chiaki.exe", "chiaki-ng.exe", "chiaki4deck.exe"}:
+        return True
+    return title.strip().casefold() in {"ps remote play", "playstation remote play"}
+
+def input_test():
+    tap(UP, 2)
+    tap(RIGHT, .3)
+
 def matches(a,b):
     return ImageStat.Stat(ImageChops.difference(a,b)).mean[0] < 13
 
@@ -24,7 +57,7 @@ def wait(seconds):
 
 def key(k,down):
     if down: check()
-    u.keybd_event(k, 0, (1 if k!=ENTER else 0) | (0 if down else 2), 0)
+    u.keybd_event(k, u.MapVirtualKeyW(k, 0), (1 if k!=ENTER else 0) | (0 if down else 2), 0)
 
 def tap(k,duration=.18):
     try:
@@ -107,16 +140,17 @@ def main():
         steps=json.loads(PROFILE.read_text())
         count=int(input("Anzahl Rennen (1-100) > "))
         if not 1<=count<=100: return
-    print("Jetzt PS Remote Play fokussieren. Start in 6 Sekunden. F12 stoppt.")
+    print("Jetzt Chiaki-ng oder PS Remote Play fokussieren. Start in 6 Sekunden. F12 stoppt.")
     time.sleep(6)
     window=u.GetForegroundWindow()
     title=c.create_unicode_buffer(512)
     u.GetWindowTextW(window,title,512)
-    if title.value.strip().lower() not in ("ps remote play","playstation remote play"):
-        raise SystemExit("PS Remote Play nicht erkannt. Fenstertitel prüfen.")
+    executable = process_name(window)
+    if not supported_client(executable, title.value):
+        raise SystemExit(f"Kein unterstützter Client im Vordergrund ({executable or 'unbekannt'}).")
+    print("Client erkannt:", executable or title.value, flush=True)
     if mode=="1":
-        tap(UP,2)
-        tap(RIGHT,.3)
+        input_test()
         return
     if mode=="2": return record()
     for i in range(count):
