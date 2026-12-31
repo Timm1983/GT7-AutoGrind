@@ -30,7 +30,7 @@ config.json neben gt7.py anpassen und das Skript neu starten:
 launch_delay_s = vorgeschlagene Wartezeit ab Startbefehl (12 Sekunden).
 first_pulse_s = Wartezeit ab Gasbeginn bis zum ersten Impuls (5 Sekunden).
 direction = "right" für rechts, "left" für links, "off" für reines Gas.
-pulse_min_ms / pulse_max_ms = Impulsdauer (0 bis 199 ms).
+pulse_min_ms / pulse_max_ms = Impulsdauer (20 bis 40 ms).
 pause_min_ms / pause_max_ms = Pause nach jedem Impuls (0 bis 990 ms, 10-ms-Schritte).
 Nur ganze Zahlen. Jeder Impuls und jede Pause werden neu ausgelost.
 Keine Wand- oder Gegnererkennung. Die ersten Runden beobachten.

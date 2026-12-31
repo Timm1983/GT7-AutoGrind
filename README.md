@@ -25,7 +25,7 @@ checks. Supervise it and include a margin in the race duration.
 Edit [config.json](config.json) and restart. Use whole numbers for timings.
 The launch prompt overrides `launch_delay_s` (12 s including loading).
 Throttle stays pressed. After `first_pulse_s` (5 s from throttle onset),
-each pulse lasts a random 0–199 ms, followed by a random 0–990 ms
+each pulse lasts a random 20–40 ms, followed by a random 0–990 ms
 pause. Pause steps are 10 ms when both bounds are multiples of 10, otherwise 1 ms. Adjust the pulse and pause min/max fields in milliseconds.
 Set `direction` to `right`, `left` or `off` for throttle only.
 Timing depends on Windows and streaming latency. There is no wall or
