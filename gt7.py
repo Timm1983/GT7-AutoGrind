@@ -11,10 +11,15 @@ clock = time.monotonic
 
 CONFIG = Path(__file__).with_name("config.json")
 
+LAP_DEFAULTS = {"first_lap_s": 110, "lap_s": 102, "buffer_s": 52}
+
 def load_config(path=CONFIG):
     try:
         values = json.loads(path.read_text(encoding="utf-8-sig"))
-        limits = {"launch_delay_s": (0, 60), "first_pulse_s": (0, 120),
+        if isinstance(values, dict):
+            values = {**LAP_DEFAULTS, **values}
+        limits = {"first_lap_s": (1, 3600), "lap_s": (1, 3600), "buffer_s": (0, 3600),
+                  "launch_delay_s": (0, 60), "first_pulse_s": (0, 120),
                   "pulse_min_ms": (0, 1000), "pulse_max_ms": (0, 1000),
                   "pause_min_ms": (0, 60000), "pause_max_ms": (0, 60000)}
         if not isinstance(values, dict) or set(values) != set(limits) | {"direction"}:
@@ -212,6 +217,11 @@ def number(prompt, default, limit, minimum=1):
             return int(raw)
         print(f"Bitte {minimum} bis {limit} eingeben.")
 
+def race_seconds(laps):
+    if type(laps) is not int or laps < 1:
+        raise ValueError("Mindestens eine Runde erforderlich")
+    return config["first_lap_s"] + (laps - 1) * config["lap_s"] + config["buffer_s"]
+
 def main():
     global u,window
     if os.name!="nt": raise SystemExit("Windows erforderlich")
@@ -223,9 +233,12 @@ def main():
     mode=input("1 Eingabetest | 2 Anlernen | 3 Profil | 4 Direktstart [4] > ").strip() or "4"
     if mode not in ("1","2","3","4"): return
     if mode=="4":
-        print("Start markieren. 2400 s sind ein Schätzwert für 30 Runden.")
+        print("Start markieren. Dieselbe Rundenzahl wie in GT7 eingeben.")
         print("F10 bei Ergebnis, F12 zum Stoppen. Mehrere Rennen nutzen eine blinde Menüfolge.")
-        seconds = number("Fahrzeit pro Rennen in Sekunden", 2400, 14400)
+        laps = number("Runden pro Rennen", 30, 999)
+        seconds = race_seconds(laps)
+        minutes, remainder = divmod(seconds, 60)
+        print(f"Timer ab Gasgabe: {minutes}:{remainder:02d} min inkl. {config['buffer_s']} s Puffer.")
         count = number("Anzahl Rennen", 1, 100)
     if mode=="3":
         steps=json.loads(PROFILE.read_text())

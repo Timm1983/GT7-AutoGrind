@@ -14,7 +14,11 @@ See [Anleitung.txt](Anleitung.txt) for calibration and supervised testing.
 ## Direct start without a profile
 
 Highlight Start in the loaded Daytona race. Run Start.cmd and press Enter
-four times for mode 4, 2400 seconds of throttle, one race and a 12 s launch delay.
+four times for mode 4, 30 laps, one race and a 12 s launch delay.
+Match the lap count to GT7. The timer estimates each race from throttle onset
+using `first_lap_s + (laps - 1) * lap_s + buffer_s` in config.json.
+At 30 laps this gives 110 + 29 × 102 + 52 = 3120 seconds. The launch delay
+is separate. The script does not read the lap counter.
 Focus the stream within six seconds. Hold F10 briefly on the results screen
 to end the timer early, or F12 to abort. Confirm the final payout manually.
 For multiple races the experimental retry sequence is timed, with no screen

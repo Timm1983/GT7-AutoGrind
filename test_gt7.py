@@ -130,4 +130,22 @@ with patch.dict(g.config, direction="right", first_pulse_s=0, pulse_min_ms=0, pu
     pulse.assert_called_with(0,199)
     pause.assert_called_with(0,991,10)
     assert [x.args for x in taps.call_args_list] == [(39,0),(39,.199)]
+with patch.dict(g.config, g.LAP_DEFAULTS):
+    assert [g.race_seconds(n) for n in (1, 2, 10, 30)] == [162, 264, 1080, 3120]
+    with patch.object(g,"direct_drive") as drive, patch.object(g,"tap"), patch.object(g,"wait"):
+        g.direct_run(g.race_seconds(30), 2, 12)
+        assert [c.args for c in drive.call_args_list] == [(3120,), (3120,)]
+with patch.dict(g.config, first_lap_s=90, lap_s=80, buffer_s=0):
+    assert g.race_seconds(3) == 250
+try: g.race_seconds(0)
+except ValueError: pass
+else: raise AssertionError("zero laps")
+with TemporaryDirectory() as folder:
+    file = Path(folder) / "config.json"
+    file.write_text(json.dumps(defaults))
+    assert g.load_config(file)["lap_s"] == 102
+    file.write_text(json.dumps({**defaults, "buffer_s": -1}))
+    try: g.load_config(file)
+    except SystemExit: pass
+    else: raise AssertionError("negative buffer")
 print("OK")
