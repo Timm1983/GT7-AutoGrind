@@ -15,8 +15,8 @@ def load_config(path=CONFIG):
     try:
         values = json.loads(path.read_text(encoding="utf-8-sig"))
         limits = {"launch_delay_s": (0, 60), "first_pulse_s": (0, 120),
-                  "pulse_min_ms": (1, 1000), "pulse_max_ms": (1, 1000),
-                  "pause_min_ms": (1, 60000), "pause_max_ms": (1, 60000)}
+                  "pulse_min_ms": (0, 1000), "pulse_max_ms": (0, 1000),
+                  "pause_min_ms": (0, 60000), "pause_max_ms": (0, 60000)}
         if not isinstance(values, dict) or set(values) != set(limits) | {"direction"}:
             raise ValueError("Felder der Konfiguration prüfen")
         if values["direction"] not in ("right", "left", "off"):
@@ -47,7 +47,9 @@ class Steering:
         if now + duration > deadline:
             return
         tap(RIGHT if direction == "right" else LEFT, duration)
-        pause = random.randint(config["pause_min_ms"], config["pause_max_ms"]) / 1000
+        low, high = config["pause_min_ms"], config["pause_max_ms"]
+        step = 10 if low % 10 == high % 10 == 0 else 1
+        pause = random.randrange(low, high + 1, step) / 1000
         self.next_at = clock() + pause
 
 def process_name(hwnd):

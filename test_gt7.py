@@ -74,7 +74,7 @@ import json
 with TemporaryDirectory() as folder:
     file = Path(folder) / "config.json"
     for change in ({"direction":"bad"}, {"pulse_min_ms":55,"pulse_max_ms":20},
-                   {"pause_min_ms":0}, {"first_pulse_s":False}):
+                   {"pause_min_ms":-1}, {"first_pulse_s":False}):
         file.write_text(json.dumps({**g.config, **change}))
         try: g.load_config(file)
         except SystemExit: pass
@@ -90,7 +90,7 @@ defaults = {
   "pause_max_ms": 2000
 }
 
-with patch.object(g,"config",defaults), patch.object(g,"clock") as now, patch.object(g,"tap") as taps, patch.object(g.random,"randint",side_effect=[20,1000,40,2000]):
+with patch.object(g,"config",defaults), patch.object(g,"clock") as now, patch.object(g,"tap") as taps, patch.object(g.random,"randint",side_effect=[20,40]), patch.object(g.random,"randrange",side_effect=[1000,2000]):
     now.return_value = 0
     steering = g.Steering()
     now.return_value = 4.99
@@ -116,9 +116,18 @@ for abort in (False, True):
         if abort and dt == .02:
             raise SystemExit
         elapsed[0] += dt
-    with patch.object(g,"config",defaults), patch.object(g,"u",win,create=True), patch.object(g,"check"), patch.object(g,"clock",side_effect=lambda:elapsed[0]), patch.object(g,"wait",side_effect=advance), patch.object(g,"key") as keys, patch.object(g.random,"randint",side_effect=lambda a,b:a):
+    with patch.object(g,"config",defaults), patch.object(g,"u",win,create=True), patch.object(g,"check"), patch.object(g,"clock",side_effect=lambda:elapsed[0]), patch.object(g,"wait",side_effect=advance), patch.object(g,"key") as keys, patch.object(g.random,"randint",side_effect=lambda a,b:a), patch.object(g.random,"randrange",return_value=1000):
         try: g.direct_drive(5.5)
         except SystemExit: assert abort
         else: assert not abort
         assert [x.args for x in keys.call_args_list] == [(38,True),(39,True),(39,False),(38,False)]
+with patch.dict(g.config, direction="right", first_pulse_s=0, pulse_min_ms=0, pulse_max_ms=199, pause_min_ms=0, pause_max_ms=990), patch.object(g,"clock",return_value=0), patch.object(g,"tap") as taps, patch.object(g.random,"randint",side_effect=[0,199]) as pulse, patch.object(g.random,"randrange",side_effect=[0,990]) as pause:
+    steering = g.Steering()
+    steering.update(10)
+    assert steering.next_at == 0
+    steering.update(10)
+    assert steering.next_at == .990
+    pulse.assert_called_with(0,199)
+    pause.assert_called_with(0,991,10)
+    assert [x.args for x in taps.call_args_list] == [(39,0),(39,.199)]
 print("OK")
