@@ -10,9 +10,9 @@ Fensterwechsel stoppt ebenfalls. Keine anderen Fenster darüberlegen.
 
 4 – Direktstart ohne Profil (Standard)
 In Chiaki-ng Enter auf Kreuz legen. Im geladenen Daytona-Rennen mit AFK HIGH
-Start markieren. In Start.cmd dreimal Enter für Modus 4, 2400 Sekunden und
-ein Rennen drücken. Innerhalb von 6 Sekunden zurück ins Spielfenster wechseln.
-Der Timer beginnt beim Startdruck. 40 Minuten für 30 Runden sind geschätzt.
+Start markieren. In Start.cmd viermal Enter drücken (Modus 4, 2400 Sekunden,
+ein Rennen, 12 Sekunden Startverzögerung). Innerhalb von 6 Sekunden zurück ins Spielfenster wechseln.
+Der Fahrtimer beginnt bei Gasgabe. 40 Minuten für 30 Runden sind geschätzt.
 F10 bei sichtbarem Ergebnis kurz halten, um die Fahrzeit vorzeitig zu beenden.
 F12 bricht ab. Nach dem letzten Lauf die Auszahlung selbst bestätigen.
 Bei mehreren Rennen wird nach Ablauf der Zeit oder F10 ohne Bilderkennung
@@ -21,18 +21,17 @@ Diese experimentelle Folge kann bei abweichenden Menüs falsch navigieren.
 Zunächst beaufsichtigen. Fahrzeit einschließlich Start und Puffer wählen.
 Wenn sie zu kurz ist, endet die Gasgabe vor dem Ziel.
 
-Lenkung während der Fahrt in Modus 3 und 4
-Ab Sekunde 2 bis Sekunde 12 kurze Rechtsimpulse (inklusive Ladezeit).
-Danach 30 ms links, 1,5 s Pause. Keine Erkennung von Wand oder Kurven.
-F8 = 10 ms mehr nach links, F7 = 10 ms mehr nach rechts, F9 = nur Gas.
-Jeder Tastendruck beendet die Startphase. Kurz halten und wieder loslassen.
-Werte von +80 (links) bis -80 (rechts) gelten bis zum Programmende.
-F12 bricht ab. Die ersten Runden beaufsichtigen.
+Start in Modus 3 und 4
+Nach jedem Startbefehl wartet das Skript 0 bis 60 Sekunden (Standard 12).
+Ladezeit und Countdown zählen mit. Beim stehenden Start auf Platz 20 die
+Wartezeit so wählen, dass das Feld vor dem Anfahren einige Sekunden Vorsprung hat.
+Das Skript gibt dann nur Gas. Es erkennt keine Gegner und lenkt nicht.
+F7/F8/F9 dienen nur noch zum Anlernen. F12 stoppt auch während der Wartezeit.
 
 1 – Eingabetest
 In GT7 Automatik wählen. Gas auf Steuerkreuz oben legen, Lenkung auf
 Steuerkreuz links/rechts. Auf freier Strecke im Zeitfahren testen.
-Erwartung: 2 Sekunden Gas, danach ein kurzer Rechtsimpuls.
+Erwartung: 2 Sekunden Gas.
 Falls unwirksam, erst Pfeiltasten und Enter von Hand im Spielfenster prüfen.
 Ohne funktionierende Tastaturweiterleitung ist dieser Ansatz nicht nutzbar.
 
@@ -58,7 +57,7 @@ F6 = Enter, F7 = rechts, F8 = links. Bei Fehlerton kontrastreichere Stelle wähl
 
 3 – Automatik
 Mit einem Rennen anfangen. Start muss markiert sein. Das Skript hält Gas
-und lenkt wie oben beschrieben. Es prüft immer nur den erwarteten
+ohne Lenkeingaben. Es prüft immer nur den erwarteten
 Ausschnitt. Bei fehlendem Treffer wartet es im Menü bis zu 60 Sekunden,
 im Fahrmodus bis zu einer Stunde mit Gas. Bei Verbindungsfehlern F12 halten.
 Kein automatischer Wiederaufbau der Verbindung. Keine Fahrzeugkäufe.

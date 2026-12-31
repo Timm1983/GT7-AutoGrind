@@ -40,7 +40,6 @@ def supported_client(executable, title):
 
 def input_test():
     tap(UP, 2)
-    tap(RIGHT, .3)
 
 def matches(a,b):
     return ImageStat.Stat(ImageChops.difference(a,b)).mean[0] < 13
@@ -101,56 +100,17 @@ def record():
             wait(.35)
             break
 
-# Positive values steer left, negative values steer right.
-steering_ms = 30
-
-class Steering:
-    def __init__(self):
-        now = clock()
-        self.next_turn = now + 2
-        self.launch_end = now + 12
-        self.held = set()
-
-    def update(self):
-        global steering_ms
-        pressed = {vk for vk in (0x76, 0x77, 0x78)
-                   if u.GetAsyncKeyState(vk) & 0x8000}
-        fresh = pressed - self.held
-        self.held = pressed
-        now = clock()
-        if fresh:
-            if 0x78 in fresh:
-                steering_ms = 0
-            else:
-                change = 10 if 0x77 in fresh else -10
-                steering_ms = max(-80, min(80, steering_ms + change))
-            self.launch_end = now
-            self.next_turn = now
-            print(f"Lenkung (+ links / - rechts): {steering_ms} ms", flush=True)
-        if now < self.next_turn:
-            return
-        if now < self.launch_end:
-            tap(RIGHT, .065)
-            self.next_turn = clock() + .8
-        else:
-            if steering_ms:
-                tap(LEFT if steering_ms > 0 else RIGHT, abs(steering_ms)/1000)
-            self.next_turn = clock() + 1.5
-
-def detect(step,timeout,drive=False):
+def detect(step,timeout,drive=False,after_action=1):
     box,data,k=step
     ref=Image.new("L",(64,24))
     ref.putdata(data)
     end=clock()+timeout
     stable=0
-    steering = Steering() if drive else None
     try:
         if drive: key(UP,True)
         while clock()<end:
             stable=stable+1 if matches(ref,capture(box)) else 0
             if stable>=3: break
-            if drive and not stable:
-                steering.update()
             wait(.16)
         else:
             raise SystemExit("Zeitlimit. Erwartetes Bild fehlt.")
@@ -159,29 +119,28 @@ def detect(step,timeout,drive=False):
     wait(.18)
     if not matches(ref,capture(box)): raise SystemExit("Bild hat sich geändert.")
     tap(k)
-    wait(1)
+    wait(after_action)
 
 def direct_drive(seconds):
     # F10 may finish the driving phase early once the results are visible.
     deadline = clock() + seconds
-    steering = Steering()
     try:
         key(UP, True)
         while clock() < deadline:
             check()
             if u.GetAsyncKeyState(0x79) & 0x8000:
                 break
-            steering.update()
             wait(.03)
     finally:
         key(UP, False)
     while u.GetAsyncKeyState(0x79) & 0x8000:
         wait(.03)
 
-def direct_run(seconds, count):
+def direct_run(seconds, count, launch_delay=12):
     for index in range(count):
         print(f"Direktstart {index+1}/{count} – Fahrzeit {seconds}s", flush=True)
         tap(ENTER)
+        wait(launch_delay)
         direct_drive(seconds)
         if index + 1 == count:
             print("Fahrzeit beendet. Ergebnis und Auszahlung selbst bestätigen.")
@@ -193,14 +152,14 @@ def direct_run(seconds, count):
             wait(2.5)
         wait(4)
 
-def number(prompt, default, limit):
+def number(prompt, default, limit, minimum=1):
     while True:
         raw = input(f"{prompt} [{default}] > ").strip()
         if not raw:
             return default
-        if raw.isdecimal() and len(raw)<=6 and 1<=int(raw)<=limit:
+        if raw.isdecimal() and len(raw)<=6 and minimum<=int(raw)<=limit:
             return int(raw)
-        print(f"Bitte 1 bis {limit} eingeben.")
+        print(f"Bitte {minimum} bis {limit} eingeben.")
 
 def main():
     global u,window
@@ -221,6 +180,8 @@ def main():
         steps=json.loads(PROFILE.read_text())
         count=int(input("Anzahl Rennen (1-100) > "))
         if not 1<=count<=100: return
+    if mode in ("3","4"):
+        launch_delay = number("Wartezeit nach Start bis Vollgas (Sekunden)", 12, 60, 0)
     print("Jetzt Chiaki-ng oder PS Remote Play fokussieren. Start in 6 Sekunden. F12 stoppt.")
     time.sleep(6)
     window=u.GetForegroundWindow()
@@ -233,12 +194,12 @@ def main():
     if mode=="1":
         input_test()
         return
-    if mode=="4": return direct_run(seconds, count)
+    if mode=="4": return direct_run(seconds, count, launch_delay)
     if mode=="2": return record()
     for i in range(count):
         for j,step in enumerate(steps):
             print("Rennen",i+1,"Schritt",j+1,flush=True)
-            detect(step,3600 if j==1 else 60,j==1)
+            detect(step,3600 if j==1 else 60,j==1,launch_delay if j==0 else 1)
     print("Fertig.")
 
 if __name__=="__main__": main()
