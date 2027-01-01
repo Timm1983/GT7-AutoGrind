@@ -2,15 +2,13 @@ GT7 – Windows-Prototyp für ein Einzelspieler-Oval
 Automatisierung kann gegen Spielregeln verstoßen. Nur beaufsichtigt testen.
 Voraussetzung: Python 3.12 oder 3.13 mit py-Launcher und Chiaki-ng oder PS Remote Play.
 In Chiaki-ng die Pfeiltasten auf das Steuerkreuz und Enter auf Kreuz (X)
-legen. Vor dem Anlernen prüfen, ob Enter im GT7-Menü bestätigt.
-Start.cmd erstellt lokal eine Python-Umgebung und installiert Pillow von PyPI.
-Keine Administratorrechte erforderlich. Nach jeder Moduswahl innerhalb von
-6 Sekunden zum aktiven Spielfenster wechseln. F12 gedrückt halten zum Stoppen.
-Fensterwechsel stoppt ebenfalls. Keine anderen Fenster darüberlegen.
+legen. In GT7 Gas auf Steuerkreuz oben und Lenkung auf links/rechts legen.
+Start.cmd verwendet Python ohne zusätzliche Pakete.
+Fensterwechsel während der Fahrt stoppt das Skript.
 
-4 – Direktstart ohne Profil (Standard)
-In Chiaki-ng Enter auf Kreuz legen. Im geladenen Daytona-Rennen mit AFK HIGH
-Start markieren. In Start.cmd viermal Enter drücken (Modus 4, 30 Runden,
+Direktstart
+Im geladenen Daytona-Rennen mit AFK HIGH
+Start markieren. In Start.cmd dreimal Enter drücken (30 Runden,
 ein Rennen, 12 Sekunden Startverzögerung). Innerhalb von 6 Sekunden zurück ins Spielfenster wechseln.
 Der Fahrtimer beginnt bei Gasgabe. Rundenzahl wie in GT7 wählen. Keine automatische
 Rundenerkennung. Die Zeitwerte in config.json gelten pro Rennen:
@@ -25,7 +23,7 @@ Diese experimentelle Folge kann bei abweichenden Menüs falsch navigieren.
 Zunächst beaufsichtigen. Bei langsameren Runden die Zeitwerte anpassen.
 Wenn sie zu kurz ist, endet die Gasgabe vor dem Ziel.
 
-Start in Modus 3 und 4
+Start und Lenkung
 Nach jedem Startbefehl wartet das Skript 0 bis 60 Sekunden (Standard 12).
 Ladezeit und Countdown zählen mit. Beim stehenden Start auf Platz 20 die
 Wartezeit so wählen, dass das Feld vor dem Anfahren einige Sekunden Vorsprung hat.
@@ -38,44 +36,7 @@ pulse_min_ms / pulse_max_ms = Impulsdauer (22 bis 42 ms).
 pause_min_ms / pause_max_ms = Pause nach jedem Impuls (0 bis 990 ms, 10-ms-Schritte).
 Nur ganze Zahlen. Jeder Impuls und jede Pause werden neu ausgelost.
 Keine Wand- oder Gegnererkennung. Die ersten Runden beobachten.
-F7/F8/F9 dienen nur noch zum Anlernen. F12 stoppt auch während der Wartezeit.
-
-1 – Eingabetest
-In GT7 Automatik wählen. Gas auf Steuerkreuz oben legen, Lenkung auf
-Steuerkreuz links/rechts. Auf freier Strecke im Zeitfahren testen.
-Erwartung: 2 Sekunden Gas.
-Falls unwirksam, erst Pfeiltasten und Enter von Hand im Spielfenster prüfen.
-Ohne funktionierende Tastaturweiterleitung ist dieser Ansatz nicht nutzbar.
-
-2 – Einen Zyklus anlernen
-Linksherum gefahrenes Oval wählen, z.B. Daytona Tri-Oval. Kurzes Einzelrennen
-ohne Verbrauch und Verschleiß. Start muss markiert sein. Fensterposition,
-Auflösung und Skalierung ab jetzt beibehalten, möglichst maximiert.
-Maus auf ein unverwechselbares, stabiles Textstück der markierten Schaltfläche
-setzen. Nicht klicken. Jede Funktionstaste speichert den Bereich um die Maus
-(160 x 60 Pixel als verkleinertes Graustufenbild) und sendet die Aktion:
-F6 = Enter, F7 = rechts, F8 = links. Bei Fehlerton kontrastreichere Stelle wählen.
-- Auf Start zeigen und F6 drücken. Das ist immer Schritt 1.
-- Das Rennen selbst fahren, etwa mit den Pfeiltasten. Keine weiteren Schritte
-  aufnehmen, bis das Ergebnis erscheint.
-- Auf dem ersten stabilen Ergebnisbild die nächste Aktion mit F6/F7/F8
-  ausführen. Das ist Schritt 2 und zugleich das Signal zum Ende des Gasgebens.
-- Für jede weitere Eingabe wiederholen. Keine Zeiten, bewegte Hintergründe
-  oder wechselnden Beträge wählen. Nach Richtungswechseln den neuen Fokus
-  erfassen. Nur Abläufe mit Enter, rechts und links werden unterstützt.
-- Sobald wieder Start markiert ist, F9 drücken, ohne erneut zu starten.
-  Mindestens drei Aktionen nötig. F9 ersetzt das lokale profil.json.
-  Bei Fehlern mit F12 abbrechen und neu anlernen.
-
-3 – Automatik
-Mit einem Rennen anfangen. Start muss markiert sein. Das Skript hält Gas
-ohne Lenkeingaben. Es prüft immer nur den erwarteten
-Ausschnitt. Bei fehlendem Treffer wartet es im Menü bis zu 60 Sekunden,
-im Fahrmodus bis zu einer Stunde mit Gas. Bei Verbindungsfehlern F12 halten.
-Kein automatischer Wiederaufbau der Verbindung. Keine Fahrzeugkäufe.
-Bei ausbleibender Erkennung Fensterlage prüfen und neu anlernen.
-Das Verfahren setzt voraus, dass die Gasbelegung das Ergebnis nicht überspringt.
-Erst nach erfolgreichem Einzeltest zwei vollständige Durchläufe beobachten.
+F12 stoppt auch während der Wartezeit.
 
 Protokoll
 Bei jedem Start entsteht im Ordner logs neben gt7.py eine neue Logdatei.

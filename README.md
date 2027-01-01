@@ -1,20 +1,15 @@
 # GT7-AutoGrind
-Automated credit farming for Gran Turismo 7 using Chiaki-ng or PS Remote Play, computer vision and Python.
+Windows race automation using keyboard input and Python 3.12 or 3.13.
+No third-party packages are required.
 
-## Windows input test
+## Quick start
 
-Map the arrow keys to the D-pad and Enter to Cross in Chiaki-ng. In GT7,
-assign acceleration to D-pad up and steering to D-pad left/right.
-Start a time trial, run `Start.cmd`, select **1** and focus the stream within
-six seconds. Expect two seconds of throttle.
-Hold F12 to stop. Verify Enter separately in a menu before recording.
+Map the arrow keys to the D-pad and Enter to Cross in Chiaki-ng.
+In GT7 assign acceleration to D-pad up and steering to D-pad left/right.
+Highlight Start in the loaded Daytona race. Run `Start.cmd` and press Enter
+three times for 30 laps, one race and a 12 s launch delay.
+See [Anleitung.txt](Anleitung.txt) for setup details.
 
-See [Anleitung.txt](Anleitung.txt) for calibration and supervised testing.
-
-## Direct start without a profile
-
-Highlight Start in the loaded Daytona race. Run Start.cmd and press Enter
-four times for mode 4, 30 laps, one race and a 12 s launch delay.
 Match the lap count to GT7. The timer estimates each race from throttle onset
 using `first_lap_s + (laps - 1) * lap_s + buffer_s` in config.json.
 At 30 laps this gives 110 + 29 × 102 + 52 = 3120 seconds. The launch delay
@@ -24,7 +19,7 @@ to end the timer early, or F12 to abort. Confirm the final payout manually.
 For multiple races the experimental retry sequence is timed, with no screen
 checks. Supervise it and include a margin in the race duration.
 
-## Keyboard steering (modes 3 and 4)
+## Keyboard steering
 
 Edit [config.json](config.json) and restart. Use whole numbers for timings.
 The launch prompt overrides `launch_delay_s` (12 s including loading).

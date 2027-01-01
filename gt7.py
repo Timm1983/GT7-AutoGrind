@@ -1,13 +1,12 @@
-"""GT7 Remote Play • Windows • lokale Kalibrierung"""
+"""GT7-AutoGrind | Windows | Direct start"""
 import ctypes as c
 from datetime import datetime
 import traceback
 from ctypes import wintypes as w
 from pathlib import Path
 import time, json, os, random
-from PIL import Image, ImageGrab, ImageChops, ImageStat
+import sys
 
-PROFILE = Path(__file__).with_name("profil.json")
 UP, RIGHT, LEFT, ENTER = 38,39,37,13
 clock = time.monotonic
 
@@ -88,12 +87,6 @@ def supported_client(executable, title):
         return True
     return title.strip().casefold() in {"ps remote play", "playstation remote play"}
 
-def input_test():
-    tap(UP, 2)
-
-def matches(a,b):
-    return ImageStat.Stat(ImageChops.difference(a,b)).mean[0] < 13
-
 def check():
     if u.GetAsyncKeyState(0x7B) & 0x8000 or u.GetForegroundWindow()!=window:
         raise SystemExit("Stopp (F12 oder Fensterwechsel).")
@@ -114,41 +107,6 @@ def tap(k,duration=.18):
         wait(duration)
     finally:
         key(k,False)
-
-def capture(box):
-    check()
-    img=ImageGrab.grab(bbox=tuple(box),all_screens=True).convert("L").resize((64,24))
-    check()
-    return img
-
-def record():
-    steps=[]
-    while True:
-        wait(.03)
-        if u.GetAsyncKeyState(120)&32768 and len(steps)>=3:
-            PROFILE.write_text(json.dumps(steps))
-            return print("Gespeichert:",len(steps),"Schritte")
-        for f,k in [(117,ENTER),(118,RIGHT),(119,LEFT)]:
-            if not u.GetAsyncKeyState(f)&32768: continue
-            p=w.POINT()
-            u.GetCursorPos(c.byref(p))
-            box=[p.x-80,p.y-30,p.x+80,p.y+30]
-            rect=w.RECT()
-            u.GetWindowRect(window,c.byref(rect))
-            if not (rect.left<=box[0]<box[2]<=rect.right and rect.top<=box[1]<box[3]<=rect.bottom):
-                u.MessageBeep(16)
-                continue
-            img=capture(box)
-            if ImageStat.Stat(img).stddev[0]<18:
-                u.MessageBeep(16)
-                print("Zu wenig Kontrast. Text anvisieren.")
-                continue
-            steps.append([box,list(img.getdata()),k])
-            print("Schritt",len(steps),k)
-            tap(k)
-            while u.GetAsyncKeyState(f)&32768: wait(.03)
-            wait(.35)
-            break
 
 LOG_DIR = Path(__file__).with_name("logs")
 log_file = None
@@ -179,35 +137,6 @@ class Progress:
             event(f"Fahrschleife aktiv | seit Gasbeginn {int(now-self.started)} s | "
                   f"letzte Meldung vor {int(now-self.last)} s")
             self.last = now
-
-def detect(step,timeout,drive=False,after_action=1,starting=False):
-    box,data,k=step
-    ref=Image.new("L",(64,24))
-    ref.putdata(data)
-    end=clock()+timeout
-    stable=0
-    try:
-        if drive:
-            key(UP,True)
-            progress = Progress()
-            steering = Steering()
-        while clock()<end:
-            if drive: progress.tick()
-            stable=stable+1 if matches(ref,capture(box)) else 0
-            if stable>=3: break
-            if drive and not stable:
-                steering.update(end)
-            wait(.16)
-        else:
-            raise SystemExit("Zeitlimit. Erwartetes Bild fehlt.")
-    finally:
-        if drive: key(UP,False)
-    wait(.18)
-    if not matches(ref,capture(box)): raise SystemExit("Bild hat sich geändert.")
-    if drive: event("Ergebnisbild erkannt, Gas losgelassen")
-    tap(k)
-    if starting: event("Startbefehl gesendet")
-    wait(after_action)
 
 def direct_drive(seconds):
     # F10 may finish the driving phase early once the results are visible.
@@ -266,6 +195,31 @@ def race_seconds(laps):
         raise ValueError("Mindestens eine Runde erforderlich")
     return config["first_lap_s"] + (laps - 1) * config["lap_s"] + config["buffer_s"]
 
+def show_logo():
+    logo = (
+        "\n  ██  ██  ██    ╱╱ GT7-AutoGrind\n"
+        "    ██  ██  ██  ━━━━━━━━━━━━━━━━━\n"
+        "  ██  ██  ██    DAYTONA  •  TRI-OVAL\n"
+    )
+    try:
+        logo.encode(sys.stdout.encoding or "ascii")
+    except UnicodeEncodeError:
+        logo = "\n  /// GT7-AutoGrind  |  DAYTONA TRI-OVAL\n"
+    print(logo, flush=True)
+
+def race_settings():
+    print("Start markieren. Dieselbe Rundenzahl wie in GT7 eingeben.")
+    print("F10 bei Ergebnis, F12 zum Stoppen. Mehrere Rennen nutzen eine blinde Menüfolge.")
+    laps = number("Runden pro Rennen", 30, 999)
+    seconds = race_seconds(laps)
+    minutes, remainder = divmod(seconds, 60)
+    print(f"Timer ab Gasgabe: {minutes}:{remainder:02d} min inkl. {config['buffer_s']} s Puffer.")
+    count = number("Anzahl Rennen", 1, 100)
+    delay = number("Wartezeit nach Start bis Vollgas (Sekunden)", config["launch_delay_s"], 60, 0)
+    event(f"Direktstart | {count} Rennen | Startverzögerung {delay} s")
+    event(f"{laps} Runden | Timer {seconds} s je Rennen")
+    return seconds, count, delay
+
 def main():
     global u,window
     if os.name!="nt": raise SystemExit("Windows erforderlich")
@@ -273,25 +227,7 @@ def main():
     u.SetProcessDPIAware()
     u.GetForegroundWindow.restype=w.HWND
     u.GetWindowTextW.argtypes=[w.HWND,w.LPWSTR,c.c_int]
-    u.GetWindowRect.argtypes=[w.HWND,c.POINTER(w.RECT)]
-    mode=input("1 Eingabetest | 2 Anlernen | 3 Profil | 4 Direktstart [4] > ").strip() or "4"
-    if mode not in ("1","2","3","4"): return
-    if mode=="4":
-        print("Start markieren. Dieselbe Rundenzahl wie in GT7 eingeben.")
-        print("F10 bei Ergebnis, F12 zum Stoppen. Mehrere Rennen nutzen eine blinde Menüfolge.")
-        laps = number("Runden pro Rennen", 30, 999)
-        seconds = race_seconds(laps)
-        minutes, remainder = divmod(seconds, 60)
-        print(f"Timer ab Gasgabe: {minutes}:{remainder:02d} min inkl. {config['buffer_s']} s Puffer.")
-        count = number("Anzahl Rennen", 1, 100)
-    if mode=="3":
-        steps=json.loads(PROFILE.read_text())
-        count=int(input("Anzahl Rennen (1-100) > "))
-        if not 1<=count<=100: return
-    if mode in ("3","4"):
-        launch_delay = number("Wartezeit nach Start bis Vollgas (Sekunden)", config["launch_delay_s"], 60, 0)
-        event(f"Modus {mode} | {count} Rennen | Startverzögerung {launch_delay} s")
-        if mode == "4": event(f"{laps} Runden | Timer {seconds} s je Rennen")
+    seconds, count, launch_delay = race_settings()
     print("Jetzt Chiaki-ng oder PS Remote Play fokussieren. Start in 6 Sekunden. F12 stoppt.")
     time.sleep(6)
     window=u.GetForegroundWindow()
@@ -301,19 +237,10 @@ def main():
     if not supported_client(executable, title.value):
         raise SystemExit(f"Kein unterstützter Client im Vordergrund ({executable or 'unbekannt'}).")
     print("Client erkannt:", executable or title.value, flush=True)
-    if mode=="1":
-        input_test()
-        return
-    if mode=="4": return direct_run(seconds, count, launch_delay)
-    if mode=="2": return record()
-    for i in range(count):
-        begin_race(i, count)
-        for j,step in enumerate(steps):
-            event(f"Profilschritt {j+1}/{len(steps)}")
-            detect(step,3600 if j==1 else 60,j==1,launch_delay if j==0 else 1,starting=j==0)
-    print("Fertig.")
+    direct_run(seconds, count, launch_delay)
 
 def run_logged():
+    show_logo()
     global log_file, race_label
     LOG_DIR.mkdir(exist_ok=True)
     path = LOG_DIR / datetime.now().strftime("GT7-%Y-%m-%d_%H-%M-%S-%f.log")
